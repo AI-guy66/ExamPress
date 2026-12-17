@@ -1,0 +1,6 @@
+{
+  "name": "ExamPress",
+  "description": "Generate structured examinations, Continuous Assessment Tests (CATs), and marking schemes from PDFs, Word documents, and images.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

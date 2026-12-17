@@ -1,0 +1,176 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Default Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Shared Validation Helpers
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isAuthenticated() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.matches('^[a-zA-Z0-9_-]{3,128}$');
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidUserProfile(data, userId) {
+      let requiredKeys = [
+        'uid',
+        'email',
+        'displayName',
+        'photoURL',
+        'institutionName',
+        'departmentName',
+        'createdAt',
+        'updatedAt'
+      ];
+      return data.keys().hasAll(requiredKeys)
+        && data.keys().hasOnly(requiredKeys)
+        && data.uid == userId
+        && isValidString(data.uid, 1, 128)
+        && isValidString(data.email, 3, 320)
+        && isValidString(data.displayName, 1, 120)
+        && isValidString(data.photoURL, 0, 1000)
+        && isValidString(data.institutionName, 0, 200)
+        && isValidString(data.departmentName, 0, 200)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAssessment(data, assessmentId) {
+      let requiredKeys = [
+        'id',
+        'ownerId',
+        'assessmentType',
+        'title',
+        'institutionName',
+        'departmentName',
+        'courseCode',
+        'courseTitle',
+        'academicTerm',
+        'durationMinutes',
+        'totalMarks',
+        'instructions',
+        'sourceSummary',
+        'topicsCovered',
+        'sourceFileNames',
+        'sections',
+        'paperCreatedAt',
+        'createdAt',
+        'updatedAt'
+      ];
+      return data.keys().hasAll(requiredKeys)
+        && data.keys().hasOnly(requiredKeys)
+        && data.id == assessmentId
+        && isValidId(data.id)
+        && isValidString(data.ownerId, 1, 128)
+        && data.assessmentType in ['CAT', 'Exam', 'Quiz']
+        && isValidString(data.title, 1, 300)
+        && isValidString(data.institutionName, 0, 200)
+        && isValidString(data.departmentName, 0, 200)
+        && isValidString(data.courseCode, 0, 60)
+        && isValidString(data.courseTitle, 1, 250)
+        && isValidString(data.academicTerm, 0, 120)
+        && data.durationMinutes is number
+        && data.durationMinutes >= 5
+        && data.durationMinutes <= 600
+        && data.totalMarks is number
+        && data.totalMarks >= 1
+        && data.totalMarks <= 1000
+        && data.instructions is list
+        && data.instructions.size() <= 25
+        && isValidString(data.sourceSummary, 0, 4000)
+        && data.topicsCovered is list
+        && data.topicsCovered.size() <= 50
+        && isValidString(data.paperCreatedAt, 1, 60)
+        && data.sourceFileNames is list
+        && data.sourceFileNames.size() <= 30
+        && data.sections is list
+        && data.sections.size() >= 1
+        && data.sections.size() <= 15
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 3. Private User Profiles
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(request.resource.data, userId)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidUserProfile(request.resource.data, userId)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'email',
+          'displayName',
+          'photoURL',
+          'institutionName',
+          'departmentName',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // 4. Saved Assessments (Strictly Private to Owner)
+    match /assessments/{assessmentId} {
+      allow get: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(assessmentId)
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidAssessment(request.resource.data, assessmentId)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isVerified()
+        && resource.data.ownerId == request.auth.uid
+        && isValidAssessment(request.resource.data, assessmentId)
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'assessmentType',
+          'title',
+          'institutionName',
+          'departmentName',
+          'courseCode',
+          'courseTitle',
+          'academicTerm',
+          'durationMinutes',
+          'totalMarks',
+          'instructions',
+          'sourceSummary',
+          'topicsCovered',
+          'sourceFileNames',
+          'sections',
+          'paperCreatedAt',
+          'updatedAt'
+        ]);
+      allow delete: if isVerified() && resource.data.ownerId == request.auth.uid;
+    }
+  }
+}

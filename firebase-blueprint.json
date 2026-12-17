@@ -1,0 +1,177 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Private academic user profile for ExamPress.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth user UID matching the document ID."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified account email address."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Full display name of the instructor or student."
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Profile avatar URL from Google Sign-In."
+        },
+        "institutionName": {
+          "type": "string",
+          "description": "Default institution name for generated cover sheets."
+        },
+        "departmentName": {
+          "type": "string",
+          "description": "Default department name for generated cover sheets."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "photoURL",
+        "institutionName",
+        "departmentName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedAssessment": {
+      "title": "Saved Assessment",
+      "description": "An AI-generated Examination, CAT, or Quiz paper owned by a user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique assessment identifier matching document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the user who created and owns this assessment."
+        },
+        "assessmentType": {
+          "type": "string",
+          "enum": ["CAT", "Exam", "Quiz"],
+          "description": "Type of academic assessment."
+        },
+        "title": {
+          "type": "string",
+          "description": "Assessment document title."
+        },
+        "institutionName": {
+          "type": "string",
+          "description": "Institution name displayed on cover header."
+        },
+        "departmentName": {
+          "type": "string",
+          "description": "Department name displayed on cover header."
+        },
+        "courseCode": {
+          "type": "string",
+          "description": "Course code such as CSC 312."
+        },
+        "courseTitle": {
+          "type": "string",
+          "description": "Course title."
+        },
+        "academicTerm": {
+          "type": "string",
+          "description": "Academic term or semester label."
+        },
+        "durationMinutes": {
+          "type": "integer",
+          "description": "Exam duration in minutes."
+        },
+        "totalMarks": {
+          "type": "integer",
+          "description": "Total possible marks."
+        },
+        "instructions": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Candidate cover instructions."
+        },
+        "sourceSummary": {
+          "type": "string",
+          "description": "Summary of source lecture material."
+        },
+        "topicsCovered": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Topics extracted from the source material."
+        },
+        "sourceFileNames": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Names of uploaded source files."
+        },
+        "sections": {
+          "type": "array",
+          "items": { "type": "object" },
+          "description": "Ordered assessment sections and questions."
+        },
+        "paperCreatedAt": {
+          "type": "string",
+          "description": "ISO timestamp when the paper was generated."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when saved to Firestore."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated in Firestore."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "assessmentType",
+        "title",
+        "institutionName",
+        "departmentName",
+        "courseCode",
+        "courseTitle",
+        "academicTerm",
+        "durationMinutes",
+        "totalMarks",
+        "instructions",
+        "sourceSummary",
+        "topicsCovered",
+        "sourceFileNames",
+        "sections",
+        "paperCreatedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile accessible strictly by the authenticated owner."
+    },
+    "/assessments/{assessmentId}": {
+      "schema": { "$ref": "#/entities/SavedAssessment" },
+      "description": "Saved examinations and CATs owned and managed by a verified authenticated user."
+    }
+  }
+}
